@@ -40,14 +40,19 @@ world-readable (mode 0644), as the grader reads it as another user.
   (same sha256 — see `build-status.json`).
 - Gate check on the output: 166 characters, one line, UTF-8, not only
   whitespace — passes.
+- Output sha256 on both runs: 512ba51709914452ff35039b907181343177f8c586a1f50f78f9bb750f1bc002.
 
 ## Validation
 
-The entry program validates its own output before writing: it checks the text
-is valid UTF-8, is 1–240 characters, is exactly one line, and is not only
-whitespace. If any check fails it exits non-zero and writes nothing, so a bad
-entry can never be submitted by accident. The checks live in `validate_entry()`
-in `main.py` and run on every invocation.
+Before the program writes anything, it puts its own entry through the
+competition's gate. The function `validate_entry()` in `main.py` collects
+every problem it can find — empty or whitespace-only text, stray whitespace
+at either end, more than one line, over 240 characters, or text that is not
+valid UTF-8 — and returns them as a list. If that list is not empty, the
+program prints the problems to stderr, exits with a non-zero status, and
+writes no file at all. Because this check runs on every single invocation,
+a bad entry can never slip through by accident: the file only ever appears
+when the gate has fully passed.
 
 ## Files
 

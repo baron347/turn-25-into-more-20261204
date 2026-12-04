@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Turn $25 Into More in 7 Days: One Line (make.fun, program/v1).
 
-Writes one line -- a plan for turning $25 into more money within 7 days --
-to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
+This program writes a single line -- a concrete plan for turning $25
+into more money within 7 days -- to /output/entry.txt (or to
+$MAKEFUN_OUTPUT_DIR/entry.txt when that variable is set).
 
-Stdlib only, no network, no clock, no randomness: fully deterministic.
-The entry text is a fixed constant; the program self-checks the competition
-gate before writing: UTF-8, 1-240 characters, one line, not only whitespace.
+Only the standard library is used. There is no network access, no clock
+reading, and no randomness, so every run produces the same bytes. The
+entry text is a fixed constant in this file; before anything is written,
+the program runs its own gate check: the text must be UTF-8, between
+1 and 240 characters, a single line, and more than just whitespace.
 """
 
 import os
@@ -22,38 +25,39 @@ MAX_CHARS = 240
 
 
 def validate_entry(text):
-    """Check the entry against the competition gate.
+    """Run the competition gate checks over the entry text.
 
-    Returns a list of violations; an empty list means the gate passes.
+    Returns a list of found issues; an empty list means every check
+    passed and the entry may be written.
     """
-    problems = []
+    issues = []
     if not text:
-        problems.append("empty")
+        issues.append("text is empty")
     if text != text.strip():
-        problems.append("leading/trailing whitespace")
+        issues.append("whitespace at the start or end")
     if not text.strip():
-        problems.append("only whitespace")
+        issues.append("text is whitespace only")
     if "\n" in text or "\r" in text:
-        problems.append("more than one line")
+        issues.append("text spans more than one line")
     if len(text) > MAX_CHARS:
-        problems.append("over 240 characters: %d" % len(text))
+        issues.append("too long: %d characters (limit 240)" % len(text))
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
-        problems.append("not UTF-8")
-    return problems
+        issues.append("text is not valid UTF-8")
+    return issues
 
 
 def main():
-    problems = validate_entry(ENTRY)
-    if problems:
-        sys.stderr.write("gate failed: %s\n" % "; ".join(problems))
+    issues = validate_entry(ENTRY)
+    if issues:
+        sys.stderr.write("entry rejected by gate: %s\n" % "; ".join(issues))
         return 1
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    # Fresh file, no trailing newline: the content is exactly one line.
+    # Write a fresh file, exactly one line with no trailing newline.
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(ENTRY)
     os.chmod(path, 0o644)
